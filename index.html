@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Strike Zone</title>
+<meta name="claude:search" content="Strike Zone is a single-player 3D tactical first-person shooter that runs in the browser. You fight round by round on a blue team with AI teammates against an AI red team across a five-level campaign and quick matches on five maps: a desert compound, an old town, a snowy industrial yard, a night harbor and jungle temple ruins. It has detailed rifles, SMG, shotgun, scoped sniper, pistol, knife and grenades, a buy menu, radar, kill feed and scoreboard, similar to classic team-based tactical shooters.">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="cine"></div>
+  <canvas id="radar" width="190" height="190"></canvas>
+  <div id="mapname"></div>
+  <div id="topbar">
+    <div class="ts blue"><div class="pips" id="pipsBlue"></div><span id="scoreBlue">0</span></div>
+    <div id="timer">0:00</div>
+    <div class="ts red"><span id="scoreRed">0</span><div class="pips" id="pipsRed"></div></div>
+  </div>
+  <div id="killfeed"></div>
+  <div id="crosshair"><div class="v" id="cht"></div><div class="v" id="chb"></div><div class="h" id="chl"></div><div class="h" id="chr"></div><div class="dot"></div></div>
+  <div id="hitmarker"></div>
+  <div id="dmgind"></div>
+  <div id="banner"></div><div id="subbanner"></div>
+  <div id="vignette"></div>
+  <div id="scope" class="hidden"><i></i></div>
+  <div id="buyhint" class="hidden">B: buy menu</div>
+  <div id="bl">
+    <div id="money">$800</div>
+    <div class="stat" id="hpstat"><svg viewBox="0 0 24 24"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg><b id="hp">100</b><div class="bar"><i id="hpbar"></i></div></div>
+    <div class="stat"><svg viewBox="0 0 24 24"><path d="M12 1l9 4v6c0 5.5-3.8 10.7-9 12-5.2-1.3-9-6.5-9-12V5z"/></svg><b id="ar">0</b><div class="bar"><i id="arbar"></i></div></div>
+  </div>
+  <div id="br">
+    <div id="wname"></div>
+    <div id="ammoline"><span id="ammo">0</span><span id="reserve">/ 0</span></div>
+    <div id="slots"></div>
+  </div>
+  <div id="hint"></div>
+  <div id="deathmsg"></div>
+</div>
+
+<div id="touch" class="hidden">
+  <div id="joyhint">MOVE</div><div id="joy"><i></i></div>
+  <div class="tb" id="tFire" data-b="fire"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg></div>
+  <div class="tb" id="tFire2" data-b="fire"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg></div>
+  <div class="tb" id="tJump" data-b="jump"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div>
+  <div class="tb" id="tCrouch" data-b="crouch"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg></div>
+  <div class="tb" id="tReload" data-b="reload"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.7M20 4v5h-5"/></svg></div>
+  <div class="tb" id="tScope" data-b="scope">SCOPE</div>
+  <div class="tb" id="tSwap" data-b="swap"><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg></div>
+  <div class="tb" id="tNade" data-b="nade">HE</div>
+  <div class="tb" id="tUse" data-b="use">PICK UP</div>
+  <div class="tb sq" id="tBuy" data-b="buy">BUY</div>
+  <div class="tb sq" id="tScore" data-b="score"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h14"/></svg></div>
+  <div class="tb sq" id="tPause" data-b="pause"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></div>
+</div>
+<div id="rotate"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M20 15a8 8 0 01-6 6M17 21h-3v-3"/></svg>Turn your phone sideways to play</div>
+
+<div id="buymenu" class="panel hidden">
+  <h2>Buy menu</h2>
+  <div class="sub">Press the number key or click. <b id="buymoney" style="color:#7dff8e"></b> available. B or Esc to close.</div>
+  <div class="buygrid" id="buygrid"></div>
+</div>
+<div id="scoreboard" class="panel hidden"></div>
+
+<div id="menu" class="overlay">
+  <div class="mwrap">
+    <div class="mhead">
+      <div><div class="logo">STRIKE <span>ZONE</span></div><div class="tag">Tactical rounds against an AI squad. Five maps, one campaign.</div></div>
+      <div class="tabs" id="tabs"><button data-t="campaign" class="on">Campaign</button><button data-t="quick">Quick match</button><button data-t="controls">Controls</button></div>
+    </div>
+    <section id="t-campaign">
+      <div class="cards" id="levels"></div>
+      <div class="brief" id="lvlbrief"></div>
+      <div class="row" style="margin-top:12px"><button class="big" id="playlvl">START LEVEL</button><span class="note" id="loadnote" style="margin:0">Loading 3D engine…</span></div>
+      <div class="note">Win a level to unlock the next one. Each level is a new map with tougher bots and longer matches.</div>
+    </section>
+    <section id="t-quick" class="hidden">
+      <div class="cards" id="maps"></div>
+      <div class="opts">
+        <div class="opt"><label>Bot difficulty</label><div class="seg" id="segDiff"><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button><button data-v="elite">Elite</button></div></div>
+        <div class="opt"><label>Team size</label><div class="seg" id="segSize"><button data-v="3">3 v 3</button><button data-v="5">5 v 5</button></div></div>
+        <div class="opt"><label>Rounds to win</label><div class="seg" id="segRounds"><button data-v="5">5</button><button data-v="8">8</button><button data-v="12">12</button></div></div>
+      </div>
+      <button class="big" id="playquick">DEPLOY</button>
+    </section>
+    <section id="t-controls" class="hidden">
+      <div class="controls">
+        <dl>
+          <dt>W A S D</dt><dd>Move</dd>
+          <dt>Mouse</dt><dd>Aim, left click to shoot</dd>
+          <dt>Right click</dt><dd>Sniper scope</dd>
+          <dt>Shift</dt><dd>Walk (silent, more accurate)</dd>
+          <dt>Ctrl / C</dt><dd>Crouch (best accuracy)</dd>
+          <dt>Space</dt><dd>Jump, climb crates and stairs</dd>
+          <dt>R</dt><dd>Reload</dd>
+          <dt>1 2 3 4</dt><dd>Primary, pistol, knife, grenade</dd>
+          <dt>Q / wheel</dt><dd>Last weapon / cycle</dd>
+          <dt>B</dt><dd>Buy menu (start of round, in spawn)</dd>
+          <dt>E</dt><dd>Pick up a dropped weapon</dd>
+          <dt>Tab</dt><dd>Scoreboard</dd>
+          <dt>Esc</dt><dd>Pause and settings</dd>
+        </dl>
+        <div>
+          <div class="opt"><label>Mouse sensitivity <span id="sensv"></span></label><input type="range" id="sens" min="0.2" max="3" step="0.05"></div>
+          <div class="opt" style="margin-top:12px"><label>Graphics quality</label><div class="seg" id="segQ"><button data-v="high">High</button><button data-v="low">Low (faster)</button></div></div>
+          <div class="note">Rifles kick upward while spraying: pull the mouse down. Tap or burst at range. Headshots deal up to 4x damage. Running makes noise bots can hear. On Jungle Ruins, climb the temple stairs for the high ground.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div id="pause" class="overlay center hidden">
+  <div style="width:min(440px,100%)">
+    <div class="logo" style="font-size:56px">PAUSED</div>
+    <div class="opt" style="margin-top:18px"><label>Mouse sensitivity <span id="sensv2"></span></label><input type="range" id="sens2" min="0.2" max="3" step="0.05"></div>
+    <div class="opt"><label>Volume</label><input type="range" id="vol" min="0" max="1" step="0.05"></div>
+    <div class="opt"><label>Field of view <span id="fovv"></span></label><input type="range" id="fov" min="65" max="105" step="1"></div>
+    <div class="opt" style="margin-bottom:16px"><label>Graphics quality</label><div class="seg" id="segQ2"><button data-v="high">High</button><button data-v="low">Low</button></div></div>
+    <div class="row"><button class="big" id="resume">RESUME</button><button class="ghost" id="quit">Quit to menu</button></div>
+    <div class="note" id="locknote"></div>
+  </div>
+</div>
+
+<div id="over" class="overlay center hidden">
+  <div style="width:min(640px,100%);text-align:center">
+    <div class="logo" id="overtitle" style="font-size:80px">VICTORY</div>
+    <div class="tag" id="oversub"></div>
+    <div id="overstats"></div>
+    <div class="row" style="justify-content:center"><button class="big hidden" id="next">NEXT LEVEL</button><button class="big" id="again">PLAY AGAIN</button><button class="ghost" id="tomenu">Main menu</button></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- BUILD:JS (tools/build.mjs inlines these files in this order into one <script>) -->
+<script src="src/js/00-boot.js"></script>
+<script src="src/js/01-util.js"></script>
+<script src="src/js/02-config.js"></script>
+<script src="src/js/03-weapons.js"></script>
+<script src="src/js/04-audio.js"></script>
+<script src="src/js/05-renderer.js"></script>
+<script src="src/js/06-textures.js"></script>
+<script src="src/js/07-map-kit.js"></script>
+<script src="src/js/08-maps.js"></script>
+<script src="src/js/09-world.js"></script>
+<script src="src/js/10-nav.js"></script>
+<script src="src/js/11-physics.js"></script>
+<script src="src/js/12-fx.js"></script>
+<script src="src/js/13-gun-models.js"></script>
+<script src="src/js/14-viewmodel.js"></script>
+<script src="src/js/15-soldier.js"></script>
+<script src="src/js/16-state.js"></script>
+<script src="src/js/17-bot-ai.js"></script>
+<script src="src/js/18-combat.js"></script>
+<script src="src/js/19-player.js"></script>
+<script src="src/js/20-rounds.js"></script>
+<script src="src/js/21-hud.js"></script>
+<script src="src/js/22-input.js"></script>
+<script src="src/js/23-touch.js"></script>
+<script src="src/js/24-menus.js"></script>
+<script src="src/js/25-main.js"></script>
+<!-- /BUILD:JS -->
+</body>
+</html>

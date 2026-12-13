@@ -1,0 +1,19 @@
+{
+  "name": "strike-zone",
+  "version": "1.3.0",
+  "description": "Single-player 3D tactical shooter in the browser (three.js), with AI teammates and enemies, five maps, a campaign and touch controls for phones.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tools/smoke-test.mjs",
+    "serve": "python3 -m http.server 8080"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0",
+    "three": "0.128.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
